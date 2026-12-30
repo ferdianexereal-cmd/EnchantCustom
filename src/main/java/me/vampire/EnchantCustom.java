@@ -40,17 +40,22 @@ public class EnchantCustom extends JavaPlugin implements Listener {
     }
 
     private ItemStack createBook() {
-        ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
-        ItemMeta meta = book.getItemMeta();
+    ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
+    ItemMeta meta = book.getItemMeta();
 
-        meta.getPersistentDataContainer().set(
-            bookKey,
-            PersistentDataType.BYTE,
-            (byte) 1
-        );
+    NamespacedKey bookKey =
+        new NamespacedKey(this, "vampire_book");
 
-        book.setItemMeta(meta);
-        return book;
+    meta.setLore(List.of("Vampire I"));
+
+    meta.getPersistentDataContainer().set(
+        bookKey,
+        PersistentDataType.BYTE,
+        (byte) 1
+    );
+
+    book.setItemMeta(meta);
+    return book;
     }
 
     private boolean isVampireBook(ItemStack item) {
