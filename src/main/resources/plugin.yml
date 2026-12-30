@@ -1,0 +1,14 @@
+
+name: VampireEnchant
+version: 1.0
+main: me.vampire.EnchantCustom
+api-version: '1.21'
+
+commands:
+  vampirebook:
+    description: Mendapatkan Vampire Enchanted Book
+    usage: /vampirebook
+
+permissions:
+  vampire.admin:
+    default: op
