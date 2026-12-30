@@ -1,8 +1,8 @@
-
 package me.vampire;
 
 import java.util.Random;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
@@ -23,8 +23,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.Arrays;
-
 public class EnchantCustom extends JavaPlugin implements Listener {
 
     private NamespacedKey bookKey;
@@ -37,6 +35,7 @@ public class EnchantCustom extends JavaPlugin implements Listener {
         swordKey = new NamespacedKey(this, "vampire_sword");
 
         getServer().getPluginManager().registerEvents(this, this);
+
         getLogger().info("Vampire Enchant aktif!");
     }
 
@@ -44,15 +43,10 @@ public class EnchantCustom extends JavaPlugin implements Listener {
         ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
         ItemMeta meta = book.getItemMeta();
 
-        meta.setDisplayName("§5§lVampire I");
-        meta.setLore(Arrays.asList(
-            "§7Custom Enchantment",
-            "§c50% chance mencuri darah",
-            "§cMengambil 2 HP dari monster"
-        ));
-
         meta.getPersistentDataContainer().set(
-            bookKey, PersistentDataType.BYTE, (byte) 1
+            bookKey,
+            PersistentDataType.BYTE,
+            (byte) 1
         );
 
         book.setItemMeta(meta);
@@ -65,45 +59,67 @@ public class EnchantCustom extends JavaPlugin implements Listener {
         }
 
         ItemMeta meta = item.getItemMeta();
-        return meta != null && meta.getPersistentDataContainer()
-            .has(bookKey, PersistentDataType.BYTE);
+
+        return meta != null &&
+            meta.getPersistentDataContainer().has(
+                bookKey,
+                PersistentDataType.BYTE
+            );
     }
 
     private boolean hasVampire(ItemStack item) {
         if (item == null) return false;
 
         ItemMeta meta = item.getItemMeta();
-        return meta != null && meta.getPersistentDataContainer()
-            .has(swordKey, PersistentDataType.BYTE);
+
+        return meta != null &&
+            meta.getPersistentDataContainer().has(
+                swordKey,
+                PersistentDataType.BYTE
+            );
     }
 
+    // Chance mendapatkan buku dari memancing: 5%
     @EventHandler
     public void onFish(PlayerFishEvent event) {
+
         if (event.getState() != PlayerFishEvent.State.CAUGHT_ENTITY) {
             return;
         }
 
         Entity caught = event.getCaught();
 
-        if (!(caught instanceof Item item)) return;
+        if (!(caught instanceof Item item)) {
+            return;
+        }
 
-        if (random.nextDouble() < 0.01) {
+        if (random.nextDouble() < 0.05) {
+
             item.setItemStack(createBook());
-            event.getPlayer().sendMessage(
-                "§5§lVAMPIRE! §dKamu mendapatkan Vampire Enchanted Book!"
+
+            Bukkit.broadcastMessage(
+                "§5[VAMPIRE] §f" +
+                event.getPlayer().getName() +
+                " mendapatkan Enchanted Book Vampire dari memancing!"
             );
         }
     }
 
+    // Memasang Vampire melalui Anvil
     @EventHandler
     public void onAnvil(PrepareAnvilEvent event) {
+
         AnvilInventory inv = event.getInventory();
 
         ItemStack sword = inv.getItem(0);
         ItemStack book = inv.getItem(1);
 
         if (sword == null || book == null) return;
-        if (!sword.getType().name().endsWith("_SWORD")) return;
+
+        if (!sword.getType().name().endsWith("_SWORD")) {
+            return;
+        }
+
         if (!isVampireBook(book)) return;
         if (hasVampire(sword)) return;
 
@@ -111,44 +127,61 @@ public class EnchantCustom extends JavaPlugin implements Listener {
         ItemMeta meta = result.getItemMeta();
 
         meta.getPersistentDataContainer().set(
-            swordKey, PersistentDataType.BYTE, (byte) 1
+            swordKey,
+            PersistentDataType.BYTE,
+            (byte) 1
         );
 
-        java.util.List<String> lore = meta.hasLore()
-            ? new java.util.ArrayList<>(meta.getLore())
-            : new java.util.ArrayList<>();
-
-        lore.add("§5Vampire I");
-        meta.setLore(lore);
-
         result.setItemMeta(meta);
+
         event.setResult(result);
+        inv.setRepairCost(1);
     }
 
+    // Vampire aktif ketika menyerang monster
     @EventHandler
     public void onAttack(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Player player)) return;
-        if (!(event.getEntity() instanceof Enemy monster)) return;
 
-        ItemStack weapon = player.getInventory().getItemInMainHand();
+        if (!(event.getDamager() instanceof Player player)) {
+            return;
+        }
+
+        if (!(event.getEntity() instanceof Enemy monster)) {
+            return;
+        }
+
+        ItemStack weapon =
+            player.getInventory().getItemInMainHand();
 
         if (!hasVampire(weapon)) return;
-        if (random.nextDouble() >= 0.50) return;
+
+        // Chance aktif 20%
+        if (random.nextDouble() >= 0.20) {
+            return;
+        }
 
         if (monster.isDead()) return;
 
+        // Mengambil maksimal 2 HP
         double stolen = Math.min(2.0, monster.getHealth());
-        monster.setHealth(Math.max(0.0, monster.getHealth() - 2.0));
 
+        monster.setHealth(
+            Math.max(0.0, monster.getHealth() - stolen)
+        );
+
+        // Memulihkan darah pemain
         double maxHealth = player.getAttribute(
             Attribute.MAX_HEALTH
         ).getValue();
 
-        player.setHealth(Math.min(maxHealth, player.getHealth() + stolen));
+        player.setHealth(
+            Math.min(maxHealth, player.getHealth() + stolen)
+        );
 
-        player.sendMessage("§5§lVAMPIRE! §cKamu mencuri 2 HP!");
+        // Tidak mengirim notifikasi chat
     }
 
+    // Command /vampirebook
     @Override
     public boolean onCommand(
         CommandSender sender,
@@ -156,6 +189,7 @@ public class EnchantCustom extends JavaPlugin implements Listener {
         String label,
         String[] args
     ) {
+
         if (!command.getName().equalsIgnoreCase("vampirebook")) {
             return false;
         }
@@ -171,8 +205,9 @@ public class EnchantCustom extends JavaPlugin implements Listener {
         }
 
         player.getInventory().addItem(createBook());
-        player.sendMessage("§5Kamu mendapatkan Vampire Enchanted Book!");
+
+        player.sendMessage("§aKamu mendapatkan Enchanted Book Vampire!");
+
         return true;
     }
 }
-
