@@ -1,6 +1,7 @@
 package me.vampire;
 
 import java.util.Random;
+import java.util.List;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
